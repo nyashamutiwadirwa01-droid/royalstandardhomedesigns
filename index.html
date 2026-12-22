@@ -1,0 +1,77 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Admin | Royal Standard</title>
+<style>
+*{box-sizing:border-box;margin:0}body{font:15px/1.5 system-ui,Segoe UI,Arial,sans-serif;background:#070f24;color:#eef1f8;padding-bottom:80px}
+a{color:#f1d98f}.bar{position:sticky;top:0;z-index:20;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 18px;background:rgba(10,26,58,.96);border-bottom:1px solid #d4af5a55}
+#st{color:#9fb0d8;font-size:13px}.tabs{display:flex;gap:6px;flex-wrap:wrap;padding:14px 18px}.tabs button{background:#10204a;border:1px solid #2a3d73;color:#eef1f8;padding:8px 14px;border-radius:10px;cursor:pointer}.tabs button.on{background:#d4af5a;color:#1a1405;border-color:#d4af5a;font-weight:700}
+.pane{max-width:900px;margin:0 auto;padding:6px 18px}h2{margin:10px 0 6px}.hint{color:#9fb0d8;margin-bottom:14px}
+label,.f>span{display:block;font-size:13px;color:#9fb0d8;margin:10px 0 0}input,select,textarea{width:100%;margin-top:4px;padding:10px 12px;border-radius:10px;border:1px solid #2a3d73;background:#0d1a3b;color:#eef1f8;font:inherit}
+input:focus,textarea:focus,select:focus{outline:2px solid #d4af5a66;border-color:#d4af5a}
+.bt{background:#1a2c5f;color:#eef1f8;border:1px solid #2a3d73;padding:8px 14px;border-radius:10px;cursor:pointer;font:inherit;display:inline-block}.bt.gold{background:#d4af5a;color:#1a1405;border-color:#d4af5a;font-weight:700;margin:6px 0 12px}.bt.red{background:#5b1a1a;border-color:#8a2b2b}
+.it{border:1px solid #2a3d73;border-radius:14px;padding:12px 14px;margin:10px 0;background:#0a1634}.it summary{cursor:pointer;font-weight:600}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.th{max-height:110px;border-radius:10px;margin:6px 0;display:block}.ims{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:8px 0}.ims figure{background:#0d1a3b;border:1px solid #2a3d73;border-radius:12px;padding:6px}.ims img{width:100%;height:90px;object-fit:cover;border-radius:8px}.ims div{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.ims button{padding:3px 8px;font-size:12px}
+.up{cursor:pointer;background:#1a2c5f;border:1px dashed #d4af5a;border-radius:10px;padding:9px 14px;display:inline-block;color:#f1d98f;margin:0}
+#login{max-width:360px;margin:12vh auto;padding:26px;background:#0a1634;border:1px solid #2a3d73;border-radius:18px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#d4af5a;color:#1a1405;padding:10px 20px;border-radius:99px;font-weight:600;display:none;z-index:50}
+</style></head><body><div id="app"></div><div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let D=null,tok=sessionStorage.getItem("rs_t"),tab="Settings",page="home",saveT,dirty=false,OPEN={};
+const uid=()=>Math.random().toString(36).slice(2,8);
+const getp=p=>p.split("/").reduce((o,k)=>o&&o[k],D),setp=(p,v)=>{const k=p.split("/"),l=k.pop();k.reduce((o,x)=>o[x],D)[l]=v};
+const SETT=[["name","Business name"],["tagline","Tagline"],["phone","Phone shown on the site"],["whatsapp","WhatsApp number for all quotes and enquiries (country code, no +)"],["email","Email (optional)"],["address","Address"],["hours","Opening hours"],["siteUrl","Site URL for Google (optional, e.g. https://www.yourdomain.co.zw)"],["currency","Currency code for Google (USD or ZWL)"],["facebook","Facebook page URL"],["instagram","Instagram URL"],["tiktok","TikTok URL"],["ogImage","Default social share image","i1"]];
+const ARR={
+Services:["services",[["title","Title"],["desc","Description","a"],["img","Image (optional)","i1"]],()=>({id:uid(),title:"New service",desc:"",img:""}),"title"],
+Marketplace:["listings",[["title","Title"],["price","Price (for example $85,000)"],["cat","Category (for example Houses, Stands, Building Materials)"],["location","Location"],["status","Status","s",["available","sold"]],["date","Date listed","d"],["desc","Description","a"],["specs","Details, one per line as Name: Value","a"],["images","Photos (the first photo is the cover)","im"],["seller","Seller name"],["phone","Seller phone (optional)"]],()=>({id:uid(),cat:"Houses",title:"New listing",price:"",location:"",desc:"",specs:"",images:[],status:"available",seller:D.settings.name,phone:"",date:new Date().toISOString().slice(0,10)}),"title"],
+Gallery:["gallery",[["name","Section name"],["desc","Short description","a"],["images","Photos (upload as many as you like)","im"]],()=>({id:uid(),name:"New section",desc:"",images:[]}),"name"],
+Contractors:["contractors",[["name","Name or company"],["trade","Trade"],["phone","Phone"],["location","Location"]],()=>({id:uid(),name:"New contractor",trade:"",phone:"",location:""}),"name"],
+Reviews:["reviews",[["n","Client name"],["r","Role or location"],["t","Review","a"]],()=>({n:"Client name",r:"",t:""}),"n"],
+FAQ:["faq",[["q","Question"],["a","Answer","a"]],()=>({q:"New question",a:""}),"q"],
+Stats:["stats",[["n","Number (for example 150+)"],["l","Label"]],()=>({n:"0",l:"New stat"}),"l"],
+Steps:["process",[["t","Step title"],["d","Description","a"]],()=>({t:"New step",d:""}),"t"]};
+const TABS=["Settings","Pages","Text",...Object.keys(ARR),"Pricing","Legal","Password"];
+const RATES=[["b1","New build, basic ($ per m²)"],["b2","New build, standard ($ per m²)"],["b3","New build, premium ($ per m²)"],["r1","Renovation, basic ($ per m²)"],["r2","Renovation, standard ($ per m²)"],["r3","Renovation, premium ($ per m²)"],["w1","Wall, basic ($ per metre)"],["w2","Wall, standard ($ per metre)"],["w3","Wall, premium ($ per metre)"]];
+const st=m=>{const e=$("#st");if(e)e.textContent=m};
+const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",2800)};
+async function api(p,o={}){const r=await fetch("/api/"+p,{...o,headers:{...(o.headers||{}),Authorization:"Bearer "+tok}});if(r.status===401){out();throw new Error("Session expired")}const j=await r.json();if(!r.ok)throw new Error(j.error||"Error");return j}
+function F(p,l,t,o,v){const a=`data-p="${p}"`;
+if(t==="a")return `<label>${l}<textarea ${a} rows="4">${esc(v)}</textarea></label>`;
+if(t==="s")return `<label>${l}<select ${a}>${o.map(x=>`<option ${x===v?"selected":""}>${x}</option>`).join("")}</select></label>`;
+if(t==="d")return `<label>${l}<input type="date" ${a} value="${esc(v)}"></label>`;
+if(t==="i1")return `<div class="f"><span>${l}</span>${v?`<img class="th" src="${esc(v)}" alt="">`:""}<div class="row"><label class="up">${v?"Replace":"Upload"} image<input type="file" accept="image/*" data-up="${p}" hidden></label>${v?`<button class="bt red" data-act="clr" data-p="${p}">Remove</button>`:""}</div></div>`;
+if(t==="im"){v=v||[];return `<div class="f"><span>${l}: ${v.length} photo${v.length===1?"":"s"}</span><div class="ims">${v.map((u,i)=>`<figure><img src="${esc(u)}" alt=""><div>${i?`<button class="bt" data-act="cover" data-p="${p}" data-i="${i}">Cover</button>`:"<b>Cover</b>"}<button class="bt" data-act="mv" data-p="${p}" data-i="${i}" data-d="-1">←</button><button class="bt" data-act="mv" data-p="${p}" data-i="${i}" data-d="1">→</button><button class="bt red" data-act="rm" data-p="${p}" data-i="${i}">Remove</button></div></figure>`).join("")}</div><label class="up">Add photos (select many)<input type="file" accept="image/*" multiple data-up="${p}" hidden></label></div>`}
+return `<label>${l}<input ${a} value="${esc(v)}" ${t==="n"?'type="number"':""}></label>`}
+function login(){$("#app").innerHTML=`<div id="login"><h2>Admin login</h2><p class="hint">Royal Standard Home Designs</p><label>Password<input id="pw" type="password" autocomplete="current-password"></label><p style="margin-top:14px"><button class="bt gold" data-act="login">Log in</button></p><p id="le" style="color:#ff9b9b"></p></div>`;setTimeout(()=>$("#pw")&&$("#pw").focus(),50)}
+async function doLogin(){const le=$("#le");le.textContent="";try{const r=await fetch("/api/login",{method:"POST",body:JSON.stringify({password:$("#pw").value})}),j=await r.json();if(!r.ok)throw new Error(j.error||"Login failed");tok=j.token;sessionStorage.setItem("rs_t",tok);await boot()}catch(e){le.textContent=e.message}}
+function out(){tok=null;D=null;sessionStorage.removeItem("rs_t");login()}
+async function boot(){try{const r=await fetch("/api/content"),j=await r.json();D=j.data;render()}catch(e){toast("Could not load content")}}
+function list(name){const [arr,fields,,tk]=ARR[name];return `<h2>${name}</h2><button class="bt gold" data-act="add" data-arr="${arr}">Add new</button>`+((D[arr]||[]).map((o,i)=>`<details class="it" data-arr="${arr}" data-i="${i}" ${OPEN[arr]===i?"open":""}><summary>${esc(o[tk]||"Untitled")}</summary>${fields.map(f=>F(`${arr}/${i}/${f[0]}`,f[1],f[2],f[3],o[f[0]])).join("")}<div class="row">${i?`<button class="bt" data-act="up" data-arr="${arr}" data-i="${i}">Move up</button>`:""}<button class="bt red" data-act="del" data-arr="${arr}" data-i="${i}">Delete</button></div></details>`).join("")||'<p class="hint">Nothing here yet.</p>')}
+function pane(){
+if(tab==="Settings")return `<h2>Site settings</h2><p class="hint">The WhatsApp number receives every quotation, enquiry and registration.</p>`+SETT.map(f=>F("settings/"+f[0],f[1],f[2],f[3],D.settings[f[0]])).join("");
+if(tab==="Pages")return `<h2>Pages and backgrounds</h2><p class="hint">Every page has its own background photos. Add several and they fade between each other. Also set the page title, intro text and the title and description Google shows.</p><label>Choose a page<select data-pg>${Object.keys(D.pages).map(k=>`<option value="${k}" ${k===page?"selected":""}>${esc(D.pages[k].nav||k)}</option>`).join("")}</select></label>`+[["nav","Menu label"],["title","Page heading"],["sub","Intro text under the heading"],["metaTitle","Google title (optional, 60 characters)"],["metaDesc","Google description (optional, 160 characters)","a"],["bg","Background photos","im"]].map(f=>F(`pages/${page}/${f[0]}`,f[1],f[2],f[3],D.pages[page][f[0]])).join("");
+if(tab==="Text"){const g={};Object.keys(D.text).forEach(k=>(g[k.split(".")[0]]=g[k.split(".")[0]]||[]).push(k));return `<h2>All site text</h2><p class="hint">Edit any wording used across the site.</p>`+Object.keys(g).map(n=>`<h2 style="font-size:16px;color:#f1d98f;text-transform:capitalize">${n}</h2>`+g[n].map(k=>F("text/"+k,k.split(".")[1],(D.text[k].length>70||D.text[k].includes("\n"))?"a":"t",0,D.text[k])).join("")).join("")}
+if(ARR[tab])return list(tab);
+if(tab==="Pricing")return `<h2>Calculator prices</h2><p class="hint">Rates used by the cost calculator.</p>`+RATES.map(f=>F("rates/"+f[0],f[1],"n",0,D.rates[f[0]])).join("");
+if(tab==="Legal")return `<h2>Legal pages</h2><p class="hint">Use ## for headings and - for bullet points. Placeholders {name}, {phone}, {email}, {address}, {site} are filled in automatically. Have a lawyer review these.</p>`+F("settings/legalDate","Last updated date","t",0,D.settings.legalDate)+[["privacy","Privacy Policy"],["terms","Terms of Service"],["cookies","Cookie Policy"],["disclaimer","Disclaimer"]].map(f=>F("legal/"+f[0],f[1],"a",0,D.legal[f[0]])).join("").replace(/rows="4"/g,'rows="18"');
+return `<h2>Change password</h2><label>New password (8+ characters)<input id="np" type="password" autocomplete="new-password"></label><p style="margin-top:12px"><button class="bt gold" data-act="pw">Change password</button></p>`}
+function render(){const y=scrollY;$("#app").innerHTML=`<div class="bar"><b>Royal Standard Admin</b><span id="st">${dirty?"Unsaved changes…":"All changes saved"}</span><span><a href="/" target="_blank" rel="noopener">View site</a> <button class="bt" data-act="out">Log out</button></span></div><div class="tabs">${TABS.map(t=>`<button class="${t===tab?"on":""}" data-tab="${t}">${t}</button>`).join("")}</div><div class="pane">${pane()}</div>`;scrollTo(0,y)}
+function queue(){dirty=true;st("Unsaved changes…");clearTimeout(saveT);saveT=setTimeout(save,1000)}
+async function save(){clearTimeout(saveT);st("Saving…");try{await api("content",{method:"PUT",body:JSON.stringify(D)});dirty=false;st("All changes saved")}catch(e){st("Save failed: "+e.message)}}
+function comp(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const s=Math.min(1,1800/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>{if(b&&b.type==="image/webp")res(b);else c.toBlob(x=>x?res(x):rej(new Error("Could not process image")),"image/jpeg",.84)},"image/webp",.84)};i.onerror=()=>rej(new Error("Unsupported image"));i.src=u})}
+async function upload(inp){const p=inp.dataset.up,files=[...inp.files];if(!files.length)return;const cur=getp(p),multi=Array.isArray(cur);let n=0;
+for(const f of files){try{toast(`Uploading ${++n} of ${files.length}…`);const b=await comp(f),j=await api("upload",{method:"POST",headers:{"Content-Type":b.type},body:b});if(multi)cur.push(j.url);else setp(p,j.url)}catch(e){toast("Upload failed: "+e.message)}}
+inp.value="";await save();render();toast("Photos saved")}
+document.addEventListener("input",e=>{const t=e.target,p=t.dataset.p;if(!p||t.type==="file")return;setp(p,t.type==="number"?(t.value===""?"":Number(t.value)):t.value);queue()});
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.up)upload(t);else if("pg" in t.dataset){page=t.value;render()}});
+document.addEventListener("toggle",e=>{const d=e.target;if(d.tagName==="DETAILS"&&d.dataset.arr)OPEN[d.dataset.arr]=d.open?+d.dataset.i:undefined},true);
+document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+if(d.tab){tab=d.tab;render();scrollTo(0,0);return}
+if(d.act==="login")return doLogin();if(d.act==="out")return out();
+if(d.act==="pw"){const v=$("#np").value;try{await api("password",{method:"POST",body:JSON.stringify({password:v})});$("#np").value="";toast("Password changed")}catch(x){toast(x.message)}return}
+if(d.act==="add"){D[d.arr].unshift(ARR[tab][2]());OPEN[d.arr]=0;queue();render();return}
+if(d.act==="del"){if(!b.dataset.armed){b.dataset.armed=1;b.textContent="Click again to delete";return}D[d.arr].splice(+d.i,1);OPEN[d.arr]=undefined;await save();render();return}
+if(d.act==="up"){const a=D[d.arr],i=+d.i;[a[i-1],a[i]]=[a[i],a[i-1]];OPEN[d.arr]=i-1;queue();render();return}
+if(d.act==="clr"){setp(d.p,"");await save();render();return}
+if(["rm","cover","mv"].includes(d.act)){const a=getp(d.p),i=+d.i;if(d.act==="rm")a.splice(i,1);else if(d.act==="cover")a.unshift(a.splice(i,1)[0]);else{const j=i+ +d.d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]}await save();render()}});
+addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
+tok?boot():login();
+</script></body></html>
